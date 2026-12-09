@@ -11,6 +11,35 @@ import {
 import type { User } from "firebase/auth";
 import { checkAccess, redeemCode, recordLogin, PURCHASE_LINKS, ADMIN_EMAILS, type AccessInfo } from "@/lib/access";
 
+// ── 입장코드 자동 입력 ────────────────────────────────────────────────────────
+// 단꿈넷 「나의 강의실」 버튼이 주소 끝에 ?dgcode=입장코드 를 붙여 보내면
+// 로그인 뒤 이용권 게이트에서 칸을 채우고 한 번 자동 등록한다. 코드 없이 들어오면 종전처럼 직접 입력.
+const ENTRY_CODE_KEY = "dg_entry_code";
+if (typeof window !== "undefined") {
+  try {
+    const u = new URL(window.location.href);
+    const c = (u.searchParams.get("dgcode") || "").trim();
+    if (c) sessionStorage.setItem(ENTRY_CODE_KEY, c);
+  } catch { /* 저장소가 막힌 환경 — 직접 입력으로 진행 */ }
+}
+function peekEntryCode(): string {
+  try { return sessionStorage.getItem(ENTRY_CODE_KEY) || ""; } catch { return ""; }
+}
+function takeEntryCode(): string {
+  const c = peekEntryCode();
+  try { if (c) sessionStorage.removeItem(ENTRY_CODE_KEY); } catch { /* 지우기 실패는 무시 */ }
+  return c;
+}
+// 주소창에서 ?dgcode 를 지운다 — 화면이 뜬 뒤(이펙트 안)에서만 호출. Next 라우터가 준비되기 전에는 주소를 건드리지 않는다
+function clearEntryCodeFromUrl() {
+  try {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("dgcode")) return;
+    u.searchParams.delete("dgcode");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+  } catch { /* 주소 정리는 실패해도 이용에 지장 없음 */ }
+}
+
 // ── 상수 ──────────────────────────────────────────────────────────────────────
 const STORE_COLORS = ["#f5c842","#ff6b35","#3dd68c","#60a5fa","#c084fc","#f472b6","#fb923c","#34d399"];
 const TODAY = new Date();
@@ -559,11 +588,12 @@ function AccessGate({ user, access, onRedeemed, onLogout }: {
   onRedeemed: () => Promise<void>;
   onLogout: () => void;
 }) {
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const expired = access?.expires && (access.daysLeft ?? 0) < 0;
   const banned = access?.banned === true;
+  // 「나의 강의실」에서 달고 온 코드가 있으면 칸에 미리 채우고, 자동 등록이 끝날 때까지 「확인 중」으로 시작
+  const [code, setCode] = useState(() => peekEntryCode());
+  const [busy, setBusy] = useState(() => !banned && !!user.email && !!peekEntryCode());
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleRedeem() {
     if (!user.email || busy) return;
@@ -575,6 +605,22 @@ function AccessGate({ user, access, onRedeemed, onLogout }: {
       setTimeout(() => { onRedeemed(); }, 900);
     }
   }
+
+  // 달고 온 코드 한 번만 자동 등록 — 코드는 꺼내는 즉시 지워 같은 탭에서 두 번 등록되지 않게 한다
+  useEffect(() => {
+    clearEntryCodeFromUrl();
+    const c = takeEntryCode();
+    const email = user.email;
+    if (!c || banned || !email) return;
+    redeemCode(email, c)
+      .then(r => {
+        setMsg({ ok: r.ok, text: r.message });
+        if (r.ok) setTimeout(() => { onRedeemed(); }, 900);
+      })
+      .catch(() => { /* 실패하면 칸에 채워진 코드로 직접 등록 */ })
+      .finally(() => setBusy(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"32px 24px", background:"var(--bg)", fontFamily:"var(--font-sans)" }}>
@@ -590,28 +636,28 @@ function AccessGate({ user, access, onRedeemed, onLogout }: {
               ? <>이 계정은 이용이 제한됐습니다.<br/>문의가 필요하면 danggum.net으로 연락주세요.</>
               : expired
               ? <>이용권이 {access?.expires}에 만료됐어요.<br/>연장하고 계속 이용하세요.</>
-              : <>단꿈 장사도구는 이용권 회원 전용입니다.<br/>구매 후 회원 페이지의 입장코드를 입력하세요.</>}
+              : <>단꿈넷 회원 무료 이용.<br/>입장코드 1회 등록으로 시작</>}
           </div>
           <div style={{ fontSize:11, color:"var(--text-sub)", marginTop:10, opacity:0.7 }}>
             로그인 계정: {user.email}
           </div>
         </div>
 
-        {/* 구매 버튼 — 1년권 단일 상품 */}
+        {/* 이용권 받기 버튼 — 단꿈넷 0원 상품으로 연결 */}
         <div style={{ marginBottom:22 }}>
           <a href={PURCHASE_LINKS.year} target="_blank" style={{
             display:"flex", alignItems:"center", justifyContent:"center", gap:10,
             background:"rgba(245,200,66,0.1)", border:"1px solid rgba(245,200,66,0.4)",
             borderRadius:12, padding:"16px 12px", textDecoration:"none",
           }}>
-            <span style={{ fontSize:14, fontWeight:700, color:"var(--accent)" }}>1년 이용권</span>
-            <span style={{ fontSize:14, fontWeight:700, color:"var(--accent)", fontFamily:"var(--font-num)" }}>198,000원</span>
+            <span style={{ fontSize:14, fontWeight:700, color:"var(--accent)" }}>단꿈넷에서 이용권 받기</span>
+            <span style={{ fontSize:14, fontWeight:700, color:"var(--accent)", fontFamily:"var(--font-num)" }}>0원</span>
           </a>
         </div>
 
         {/* 코드 입력 */}
         <div style={{ fontSize:11, fontWeight:700, color:"var(--text-sub)", letterSpacing:"0.05em", marginBottom:8 }}>
-          이미 구매하셨나요? 입장코드 입력
+          입장코드 입력
         </div>
         <div style={{ display:"flex", gap:8, marginBottom:10 }}>
           <input
