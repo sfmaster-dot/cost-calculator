@@ -131,7 +131,7 @@ export async function redeemCode(
       ...(hasSince ? {} : { since: today }),
     }, { merge: true });
   } catch {
-    return { ok: false, message: "입장코드가 올바르지 않습니다. 회원 페이지의 코드를 확인해주세요" };
+    return { ok: false, message: "입장코드가 올바르지 않습니다. 나의 강의실의 코드를 확인해주세요" };
   }
 
   return { ok: true, message: `이용권이 등록됐습니다 (${newExpires}까지)`, expires: newExpires };

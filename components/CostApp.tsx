@@ -677,7 +677,7 @@ function AccessGate({ user, access, onRedeemed, onLogout }: {
           </div>
         )}
         <div style={{ fontSize:11, color:"var(--text-sub)", lineHeight:1.7, marginTop:8 }}>
-          입장코드는 구매 완료 후 <strong style={{ color:"var(--text)" }}>회원 전용 페이지</strong>에서 확인할 수 있어요.
+          입장코드는 단꿈넷 <strong style={{ color:"var(--text)" }}>나의 강의실</strong>에서 확인
         </div>
 
         <div style={{ height:1, background:"var(--border)", margin:"20px 0 14px" }} />
