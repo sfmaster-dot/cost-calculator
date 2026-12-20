@@ -40,8 +40,8 @@
     if (closed) return null;
     var body;
     if (inapp) {
-      var label = ios && !kakao ? (copied ? "주소 복사됨 · 사파리에 붙여 넣기" : "주소 복사하기") : (ios ? "사파리" : "크롬") + "로 열기";
-      body = "<p>앱 안의 브라우저에서는 홈 화면에 추가할 수 없습니다. <b>" + (ios ? "사파리" : "크롬") + "</b>로 열어서 추가해 주세요.</p>" +
+      var label = ios && !kakao ? (copied ? "주소 복사됨 · 사파리에 붙여 넣기" : "주소 복사하기") : (ios ? "사파리로" : "크롬으로") + " 열기";
+      body = "<p>앱 안의 브라우저에서는 홈 화면에 추가할 수 없습니다. <b>" + (ios ? "사파리" : "크롬") + "</b>" + (ios ? "로" : "으로") + " 열어서" 추가해 주세요.</p>" +
         '<button class="btn" data-act="ext">' + label + "</button>" +
         (ios && kakao ? '<p class="sub">안 열리면 오른쪽 아래 ' + DOTS + " 또는 공유 버튼 → 「Safari로 열기」</p>" : "") +
         (android ? '<p class="sub">안 열리면 오른쪽 위 ' + DOTS + " → 「다른 브라우저로 열기」</p>" : "");
