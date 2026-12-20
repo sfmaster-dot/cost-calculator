@@ -12,7 +12,10 @@ export const viewport: Viewport = { themeColor: "#0f1117" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body>
+        {children}
+        <script src="/install-guide.js" data-name="원가율계산기" data-icon="/icon-192.png" data-color="#6E45E0" defer />
+      </body>
     </html>
   );
 }
