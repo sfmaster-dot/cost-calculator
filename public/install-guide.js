@@ -44,7 +44,8 @@
       body = "<p>앱 안의 브라우저에서는 홈 화면에 추가할 수 없습니다. <b>" + (ios ? "사파리" : "크롬") + "</b>" + (ios ? "로" : "으로") + " 열어서 추가해 주세요.</p>" +
         '<button class="btn" data-act="ext">' + label + "</button>" +
         (ios && kakao ? '<p class="sub">안 열리면 오른쪽 아래 ' + DOTS + " 또는 공유 버튼 → 「Safari로 열기」</p>" : "") +
-        (android ? '<p class="sub">안 열리면 오른쪽 위 ' + DOTS + " → 「다른 브라우저로 열기」</p>" : "");
+        (android ? '<button class="btn2" data-act="copy">' + (copied ? "주소 복사됨 · 크롬 주소창에 붙여 넣기" : "주소 복사하기") + "</button>" +
+          '<p class="sub">안 열리면 주소를 복사해서 크롬을 직접 켜고 주소창에 붙여 넣어 주세요. 또는 오른쪽 위 ' + DOTS + " → 「다른 브라우저로 열기」</p>" : "");
     } else if (deferred) {
       body = "<p>한 번 설치해 두면 다음부터는 아이콘만 누르면 바로 열립니다.</p><button class=\"btn\" data-act=\"install\">홈 화면에 설치</button>";
     } else if (ios) {
@@ -65,6 +66,7 @@
     ".x{background:none;border:none;color:#9FB0C3;font-size:24px;line-height:1;padding:4px 6px;cursor:pointer}" +
     "p{margin:0 0 10px}ol{margin:0;padding-left:20px;line-height:2}" +
     ".btn{width:100%;padding:13px;border:none;border-radius:12px;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}" +
+    ".btn2{width:100%;margin-top:8px;padding:11px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:transparent;color:#EEF3F7;font:inherit;font-size:14px;font-weight:700;cursor:pointer}" +
     ".sub{font-size:12px;color:#9FB0C3;margin:8px 0 0}.ico{width:18px;height:18px;vertical-align:-3px;color:#4D9BF0}" +
     ".k{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.1)}";
 
@@ -78,6 +80,12 @@
       '</span></div><button class="x" aria-label="닫기" data-act="' + v.close + '">×</button></div>' + v.body + "</div>";
   }
 
+  function copyUrl(url) {
+    var fail = function () { window.prompt("이 주소를 복사해 브라우저 주소창에 붙여 넣어주세요", url); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { copied = true; render(); }, fail);
+    else fail();
+  }
+
   function onClick(ev) {
     var t = ev.target.closest && ev.target.closest("[data-act]");
     if (!t) return;
@@ -87,11 +95,12 @@
     else if (a === "install" && deferred) {
       deferred.prompt();
       deferred.userChoice.then(function (c) { if (c && c.outcome === "accepted") set({ installed: 1 }); }).catch(function () {}).then(function () { deferred = null; render(); });
+    } else if (a === "copy") {
+      copyUrl(url);
     } else if (a === "ext") {
       if (kakao) location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url);
       else if (android) location.href = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end";
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { copied = true; render(); }, function () { window.prompt("이 주소를 복사해 사파리에 붙여 넣어주세요", url); });
-      else window.prompt("이 주소를 복사해 사파리에 붙여 넣어주세요", url);
+      else copyUrl(url);
     }
   }
 
