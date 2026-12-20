@@ -1,4 +1,4 @@
-/* 단꿈 장사도구 공통 「홈 화면에 추가」 안내 (휴대폰에서만, 처음 열 때 아래쪽 카드)
+/* 단꿈 장사도구 공통 「홈 화면에 추가」 안내 (휴대폰에서만, 설치 전에는 열 때마다 아래쪽 카드 · ×는 이번에만 닫기)
    <script src="/install-guide.js" data-name="손익분석기" data-icon="/icon-192.png" data-color="#D91A3C" defer></script> */
 (function () {
   var me = document.currentScript;
@@ -8,7 +8,7 @@
     color: (me && me.dataset.color) || "#1FC8A5",
   };
   var KEY = "dg_ig_" + location.host;
-  var deferred = null, host = null, copied = false;
+  var deferred = null, host = null, copied = false, closed = false;
 
   var ua = navigator.userAgent || "";
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -37,7 +37,7 @@
       body: '<ol><li>홈 화면에 아이콘이 없으면 화면을 <b>위로 쓸어 올려</b> 앱 목록 열기</li><li>검색창에 「<b>' + n + '</b>」 검색</li><li>아이콘을 <b>길게 눌러</b> 「홈 화면에 추가」</li></ol>',
       close: "done",
     };
-    if (st.hideUntil && Date.now() < st.hideUntil) return null;
+    if (closed) return null;
     var body;
     if (inapp) {
       var label = ios && !kakao ? (copied ? "주소 복사됨 · 사파리에 붙여 넣기" : "주소 복사하기") : (ios ? "사파리" : "크롬") + "로 열기";
@@ -82,7 +82,7 @@
     var t = ev.target.closest && ev.target.closest("[data-act]");
     if (!t) return;
     var a = t.getAttribute("data-act"), url = location.href;
-    if (a === "later") { set({ hideUntil: Date.now() + 7 * 864e5 }); render(); }
+    if (a === "later") { closed = true; render(); }
     else if (a === "done") { set({ installed: 2 }); render(); }
     else if (a === "install" && deferred) {
       deferred.prompt();
